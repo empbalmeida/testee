@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consórcio Sim</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#03050a;--s1:#070d18;--s2:#0b1220;--s3:#0f1828;
+  --cy:#00d4e0;--cy2:#00a8b4;--cydim:rgba(0,212,224,.10);--cyglow:rgba(0,212,224,.05);
+  --gr:#2ecc71;--grdim:rgba(46,204,113,.08);
+  --am:#f39c12;--amdim:rgba(243,156,18,.08);
+  --re:#e74c3c;--tx:#e8f4f8;--mu:#4a6a7a;--mu2:#1e3040;
+  --bd:rgba(0,212,224,.10);--bd2:rgba(0,212,224,.22);
+  --gl:rgba(0,212,224,.025);--pt:rgba(0,212,224,.3);
+  --f:'Space Grotesk',sans-serif;--m:'JetBrains Mono',monospace;
+}
+body.light{
+  --bg:#f0f4f8;--s1:#fff;--s2:#f5f7fa;--s3:#edf1f5;
+  --cy:#0077cc;--cy2:#005fa3;--cydim:rgba(0,119,204,.08);--cyglow:rgba(0,119,204,.04);
+  --gr:#16a34a;--grdim:rgba(22,163,74,.07);
+  --am:#b45309;--amdim:rgba(180,83,9,.07);
+  --re:#dc2626;--tx:#0f172a;--mu:#64748b;--mu2:#cbd5e1;
+  --bd:rgba(0,119,204,.14);--bd2:rgba(0,119,204,.28);
+  --gl:rgba(0,119,204,.04);--pt:rgba(0,119,204,.35);
+}
+body{font-family:var(--f);background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.wrap{max-width:660px;margin:0 auto;padding:0 1.25rem 5rem;position:relative;z-index:1}
+.page{display:none}.page.active{display:block;animation:up .38s cubic-bezier(.22,1,.36,1)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:1.4rem 0 1.8rem;border-bottom:1px solid var(--bd);margin-bottom:1.8rem}
+.brand{display:flex;align-items:center;gap:10px}
+.bicon{width:34px;height:34px;border:1px solid var(--bd2);border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--cydim);flex-shrink:0}
+.bicon svg{width:15px;height:15px;stroke:var(--cy);fill:none;stroke-width:2.2}
+.bname{font-size:.68rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cy)}
+.bver{font-size:.6rem;color:var(--mu);font-family:var(--m);margin-top:1px}
+.tr{display:flex;align-items:center;gap:.5rem}
+.online{display:flex;align-items:center;gap:5px;font-size:.6rem;font-family:var(--m);color:var(--mu)}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--gr);box-shadow:0 0 5px var(--gr)}
+.tgl{display:flex;border:1px solid var(--bd2);border-radius:6px;overflow:hidden}
+.tb{padding:5px 8px;background:transparent;border:none;cursor:pointer;color:var(--mu);transition:all .2s;display:flex;align-items:center}
+.tb.on{background:var(--cydim);color:var(--cy)}
+.tb svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+.bhist{display:flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--mu);font-family:var(--m);font-size:.62rem;cursor:pointer;transition:all .18s}
+.bhist:hover{border-color:var(--bd2);color:var(--cy)}
+.bhist svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+
+.stag{font-size:.6rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cy2);font-family:var(--m);display:flex;align-items:center;gap:7px;margin-bottom:.4rem}
+.stag::before{content:'';width:13px;height:1px;background:var(--cy2)}
+.sh1{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--tx);line-height:1.2}
+.ssub{font-size:.78rem;color:var(--mu);margin-top:.3rem}
+.shead{margin-bottom:1.4rem}
+
+.panel{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:1.3rem;margin-bottom:.6rem;position:relative;overflow:hidden;transition:background .3s,border-color .3s}
+.panel::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--pt),transparent)}
+.ptit{font-size:.58rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);font-family:var(--m);display:flex;align-items:center;gap:8px;margin-bottom:.95rem}
+.ptit::after{content:'';flex:1;height:1px;background:var(--bd)}
+
+.trow{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.tbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:.8rem .4rem;border:1px solid var(--bd);border-radius:8px;background:var(--s2);color:var(--mu);cursor:pointer;font-family:var(--f);font-size:.72rem;font-weight:500;transition:all .2s}
+.tbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2}
+.tbtn:hover{border-color:var(--bd2);color:var(--tx)}
+.tbtn.on{border-color:var(--cy);color:var(--cy);background:var(--cydim)}
+
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:.58rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-family:var(--m)}
+.fi{background:var(--s2);border:1px solid var(--mu2);border-radius:6px;padding:.56rem .78rem;font-size:.875rem;font-family:var(--f);color:var(--tx);width:100%;transition:all .18s}
+.fi:focus{outline:none;border-color:var(--cy);background:var(--s3);box-shadow:0 0 0 2px var(--cydim)}
+.fi::placeholder{color:var(--mu2);font-size:.78rem}
+.fh{font-size:.63rem;color:var(--mu);font-family:var(--m)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-bottom:.55rem}
+.g1{margin-bottom:.55rem}
+.dsep{border-top:1px solid var(--bd);padding-top:.85rem;margin:0 0 .55rem}
+.dlbl{font-size:.58rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--am);font-family:var(--m);display:flex;align-items:center;gap:7px;margin-bottom:.65rem}
+.dlbl::after{content:'';flex:1;height:1px;background:var(--amdim)}
+
+.brun{width:100%;padding:.76rem;background:transparent;border:1px solid var(--cy);border-radius:8px;color:var(--cy);font-family:var(--f);font-size:.82rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:.4rem;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden}
+.brun::before{content:'';position:absolute;inset:0;background:var(--cydim);opacity:0;transition:opacity .2s}
+.brun:hover::before{opacity:1}
+.brun:active{transform:scale(.99)}
+.brun svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.bbk{display:inline-flex;align-items:center;gap:5px;padding:.36rem .8rem;background:transparent;border:1px solid var(--bd);border-radius:5px;color:var(--mu);font-family:var(--m);font-size:.62rem;cursor:pointer;transition:all .18s}
+.bbk:hover{border-color:var(--bd2);color:var(--tx)}
+.bbk svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+
+.arow{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.6rem}
+.abtn{display:flex;align-items:center;justify-content:center;gap:7px;padding:.72rem;border-radius:8px;font-family:var(--f);font-size:.78rem;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:all .2s;border:1px solid}
+.abtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.abtn.sv{border-color:var(--gr);color:var(--gr);background:transparent}
+.abtn.sv:hover{background:var(--grdim)}
+.abtn.pd{border-color:var(--am);color:var(--am);background:transparent}
+.abtn.pd:hover{background:var(--amdim)}
+.abtn:disabled{opacity:.4;cursor:not-allowed}
+
+.rtop{display:flex;align-items:flex-start;justify-content:space-between;padding:1.4rem 0 1.1rem;gap:.75rem;flex-wrap:wrap}
+.rid{font-family:var(--m);font-size:.58rem;color:var(--mu);letter-spacing:.1em;margin-bottom:.25rem}
+.rtit{font-size:1.3rem;font-weight:700;color:var(--tx)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;margin-top:.35rem;border:1px solid var(--bd2);border-radius:4px;font-size:.58rem;font-family:var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--cy);background:var(--cydim)}
+.chip::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--cy)}
+
+.rg2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.5rem}
+.rg3{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.5rem}
+.rb{background:var(--s1);border:1px solid var(--bd);border-radius:9px;padding:.82rem .9rem;position:relative;overflow:hidden;transition:background .3s}
+.rb.rc{border-color:var(--bd2);background:var(--cydim)}
+.rb.rg{border-color:rgba(46,204,113,.25);background:var(--grdim)}
+.rb.ra{border-color:rgba(243,156,18,.25);background:var(--amdim)}
+.rb.rm{border-color:var(--cy);background:var(--cydim)}
+.rb.rm::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cy),transparent)}
+.rl{font-size:.56rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-family:var(--m);margin-bottom:3px}
+.rv{font-family:var(--m);font-size:1.02rem;font-weight:500;color:var(--tx)}
+.rv.cy{color:var(--cy)}.rv.gr{color:var(--gr)}.rv.am{color:var(--am)}
+.rv.big{font-size:1.45rem;font-weight:700;color:var(--cy)}
+
+.lrow{display:flex;align-items:center;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--bd);font-size:.8rem}
+.lrow:last-child{border-bottom:none;padding-bottom:0}
+.ll{display:flex;align-items:center;gap:7px;color:var(--mu)}
+.pip{width:5px;height:5px;border-radius:50%}
+.pc{background:var(--cy)}.pg{background:var(--gr)}
+.lv{font-family:var(--m);font-weight:500;color:var(--gr)}
+
+.notice{display:flex;gap:9px;align-items:flex-start;padding:.7rem .95rem;border-radius:7px;margin-bottom:.5rem;font-size:.71rem;font-family:var(--m);line-height:1.5}
+.notice.w{background:var(--amdim);border:1px solid rgba(243,156,18,.2);color:var(--am)}
+.notice.i{background:var(--cyglow);border:1px solid var(--bd);color:var(--cy2)}
+.notice svg{width:13px;height:13px;flex-shrink:0;margin-top:2px;stroke:currentColor;fill:none;stroke-width:2}
+.notice p{margin-bottom:2px}.notice p:last-child{margin:0}
+.ncta{color:var(--cy);font-weight:600}
+
+.ibl{background:var(--s1);border:1px solid var(--bd);border-radius:9px;padding:.95rem 1.1rem;margin-bottom:.55rem;transition:background .3s}
+.ibt{font-size:.58rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);font-family:var(--m);display:flex;align-items:center;gap:7px;margin-bottom:.65rem}
+.ibt::after{content:'';flex:1;height:1px;background:var(--bd)}
+.ig3{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem}
+.ii strong{display:block;font-size:.65rem;font-weight:600;color:var(--cy2);margin-bottom:2px;font-family:var(--m)}
+.ii p{font-size:.71rem;color:var(--mu);line-height:1.4}
+
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:none;align-items:center;justify-content:center;padding:1.25rem;backdrop-filter:blur(4px)}
+.ov.open{display:flex}
+.modal{background:var(--s1);border:1px solid var(--bd2);border-radius:14px;padding:1.5rem;width:100%;max-width:420px;position:relative;transition:background .3s}
+.modal::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--pt),transparent);border-radius:14px 14px 0 0}
+.mtit{font-size:.6rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--cy2);font-family:var(--m);display:flex;align-items:center;gap:7px;margin-bottom:1rem}
+.mtit::after{content:'';flex:1;height:1px;background:var(--bd)}
+.mh{font-size:1.1rem;font-weight:700;color:var(--tx);margin-bottom:.3rem}
+.ms{font-size:.75rem;color:var(--mu);margin-bottom:1.25rem;font-family:var(--m)}
+.mbtns{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem}
+.mcanc{padding:.65rem;border:1px solid var(--bd);border-radius:7px;background:transparent;color:var(--mu);font-family:var(--m);font-size:.75rem;cursor:pointer;transition:all .18s}
+.mcanc:hover{border-color:var(--bd2);color:var(--tx)}
+.mconf{padding:.65rem;border:1px solid var(--gr);border-radius:7px;background:var(--grdim);color:var(--gr);font-family:var(--f);font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s}
+.mconf:hover{background:rgba(46,204,113,.15)}
+
+.hmonth{margin-bottom:1.4rem}
+.mlbl{font-size:.62rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--cy2);font-family:var(--m);display:flex;align-items:center;gap:8px;margin-bottom:.65rem}
+.mlbl::after{content:'';flex:1;height:1px;background:var(--bd)}
+.hcard{background:var(--s1);border:1px solid var(--bd);border-radius:9px;padding:.85rem 1rem;margin-bottom:.4rem;display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;transition:border-color .18s}
+.hcard:hover{border-color:var(--bd2)}
+.hid{font-family:var(--m);font-size:.58rem;color:var(--mu);margin-bottom:3px}
+.htipo{font-size:.78rem;font-weight:600;color:var(--tx);margin-bottom:2px}
+.hmeta{font-size:.68rem;color:var(--mu);font-family:var(--m)}
+.hright{text-align:right;flex-shrink:0}
+.hval{font-family:var(--m);font-size:.95rem;font-weight:600;color:var(--cy)}
+.hparc{font-size:.63rem;color:var(--mu);font-family:var(--m);margin-top:2px}
+.hdel{background:transparent;border:none;cursor:pointer;padding:3px;color:var(--mu);transition:color .18s;display:flex;align-items:center;flex-shrink:0}
+.hdel:hover{color:var(--re)}
+.hdel svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+.hempty{text-align:center;padding:2.5rem 1rem;font-family:var(--m);font-size:.72rem;color:var(--mu);border:1px dashed var(--bd);border-radius:9px;line-height:1.7}
+.hbadge{display:inline-flex;padding:2px 7px;border-radius:4px;font-size:.6rem;font-family:var(--m);font-weight:600;background:var(--cydim);color:var(--cy);margin-left:.4rem}
+
+@media(max-width:500px){.g2{grid-template-columns:1fr}.rg3{grid-template-columns:1fr 1fr}.ig3{grid-template-columns:1fr}.arow{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- MAIN -->
+<div id="pMain" class="page active">
+  <div class="topbar">
+    <div class="brand">
+      <div class="bicon"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+      <div><div class="bname">Consórcio Sim</div><div class="bver">v3.2 · pt-BR</div></div>
+    </div>
+    <div class="tr">
+      <button class="bhist" id="btnHist"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>histórico</button>
+      <div class="tgl">
+        <button class="tb on" id="tDark"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+        <button class="tb" id="tLight"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg></button>
+      </div>
+      <div class="online"><div class="dot"></div>ativo</div>
+    </div>
+  </div>
+  <div class="shead">
+    <div class="stag">módulo de simulação</div>
+    <div class="sh1">Configure seu consórcio</div>
+    <div class="ssub">Preencha os parâmetros abaixo para gerar a simulação</div>
+  </div>
+  <div class="panel">
+    <div class="ptit">tipo de consórcio</div>
+    <div class="trow">
+      <button type="button" class="tbtn on" data-tipo="imovel"><svg viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Imóvel</button>
+      <button type="button" class="tbtn" data-tipo="automovel"><svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>Automóvel</button>
+      <button type="button" class="tbtn" data-tipo="servicos"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Serviços</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptit">parâmetros principais</div>
+    <div class="g2">
+      <div class="fg"><div class="fl">Crédito Bruto (R$)</div><input type="number" id="fCB" class="fi" placeholder="50000"></div>
+      <div class="fg"><div class="fl">Nº de Parcelas</div><input type="number" id="fNP" class="fi" placeholder="60"></div>
+      <div class="fg"><div class="fl">Taxa de Adm. (%)</div><input type="number" id="fTA" class="fi" step="0.1" placeholder="15"></div>
+      <div class="fg"><div class="fl">Fundo de Reserva (%)</div><input type="number" id="fFR" class="fi" step="0.1" placeholder="0"></div>
+    </div>
+    <div class="dsep">
+      <div class="dlbl">opcionais</div>
+      <div class="g2">
+        <div class="fg"><div class="fl">Parcelas (R$)</div><input type="number" id="fPR" class="fi" step="0.01" placeholder="0"><span class="fh">↳ substitui cálculo auto</span></div>
+        <div class="fg"><div class="fl">1ª Parcela (R$)</div><input type="number" id="fPP" class="fi" step="0.01" placeholder="0"><span class="fh">↳ se diferente das demais</span></div>
+      </div>
+      <div class="g1 fg"><div class="fl">Valor da Entrada (R$)</div><input type="number" id="fVE" class="fi" step="0.01" placeholder="0"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptit">lances</div>
+    <div class="g2" style="margin-bottom:0">
+      <div class="fg"><div class="fl">Lance Embutido (R$)</div><input type="number" id="fLE" class="fi" placeholder="0"></div>
+      <div class="fg"><div class="fl">Recursos Próprios (R$)</div><input type="number" id="fLR" class="fi" placeholder="0"></div>
+    </div>
+  </div>
+  <button class="brun" id="btnRun">
+    <svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    Executar Simulação
+  </button>
+  <div style="height:.6rem"></div>
+  <div class="ibl"><div class="ibt">como funciona o lance</div><div class="ig3">
+    <div class="ii"><strong>Lance Embutido</strong><p>Descontado do crédito bruto, reduz o crédito líquido.</p></div>
+    <div class="ii"><strong>Recursos Próprios</strong><p>Pago com recurso externo, sem afetar o crédito.</p></div>
+    <div class="ii"><strong>Contemplação</strong><p>Lance maior aumenta as chances de ser contemplado antes.</p></div>
+  </div></div>
+  <div class="notice w"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div><p>Valores estimados, sujeitos à aprovação da administradora.</p><p>Reajuste anual conforme contrato (INCC / IPCA). Contemplação não garantida.</p></div></div>
+  <div class="notice i"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><p>Essa simulação não gera compromisso.</p><p class="ncta">Posso te mostrar a melhor estratégia de contemplação para o seu perfil.</p></div></div>
+</div>
+
+<!-- RESULTADOS -->
+<div id="pRes" class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="bicon"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+      <div><div class="bname">Consórcio Sim</div><div class="bver">resultado</div></div>
+    </div>
+    <div class="tr">
+      <div class="tgl">
+        <button class="tb" id="tDark2"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+        <button class="tb" id="tLight2"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg></button>
+      </div>
+      <button class="bbk" id="btnBack"><svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>nova simulação</button>
+    </div>
+  </div>
+  <div class="rtop">
+    <div><div class="rid" id="rId">SIM-000000</div><div class="rtit">Resultado</div><div class="chip" id="rTipo"></div></div>
+  </div>
+  <div class="rg2">
+    <div class="rb"><div class="rl">Crédito Bruto</div><div class="rv" id="rCB"></div></div>
+    <div class="rb rg"><div class="rl">Crédito Líquido</div><div class="rv gr" id="rCL"></div></div>
+  </div>
+  <div class="rg3">
+    <div class="rb rc"><div class="rl">Taxa de Adm.</div><div class="rv cy" id="rTA"></div></div>
+    <div class="rb rc"><div class="rl">Fundo Reserva</div><div class="rv cy" id="rFR"></div></div>
+    <div class="rb rc"><div class="rl">Parcelas</div><div class="rv cy" id="rNP"></div></div>
+  </div>
+  <div id="bPU" style="margin-bottom:.5rem"><div class="rb rm"><div class="rl">Valor das Parcelas</div><div class="rv big" id="rVP"></div></div></div>
+  <div id="bPD" class="rg2" style="display:none;margin-bottom:.5rem">
+    <div class="rb rc"><div class="rl">Primeira Parcela</div><div class="rv cy" id="rPP"></div></div>
+    <div class="rb rm"><div class="rl">Demais Parcelas</div><div class="rv big" id="rDP"></div></div>
+  </div>
+  <div id="rLances" class="panel" style="display:none">
+    <div class="ptit">lances</div>
+    <div id="lES" style="display:none"><div class="lrow"><div class="ll"><div class="pip pc"></div>Lance Embutido</div><div class="lv" id="rLE"></div></div></div>
+    <div id="lRS" style="display:none"><div class="lrow"><div class="ll"><div class="pip pg"></div>Recursos Próprios</div><div class="lv" id="rLR"></div></div></div>
+  </div>
+  <div id="rEntrada" style="display:none">
+    <div class="rg2">
+      <div class="rb"><div class="rl">Valor da Entrada</div><div class="rv" id="rVE"></div></div>
+      <div class="rb ra"><div class="rl">Saldo Devedor</div><div class="rv am" id="rSD"></div></div>
+    </div>
+  </div>
+  <div class="arow">
+    <button class="abtn sv" id="btnSave"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Salvar Simulação</button>
+    <button class="abtn pd" id="btnPDF"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Download PDF</button>
+  </div>
+  <div class="notice w"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div><p>Valores estimados, sujeitos à aprovação da administradora.</p><p>Reajuste anual conforme contrato (INCC / IPCA).</p></div></div>
+  <div class="notice i"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div><p>Essa simulação não gera compromisso.</p><p class="ncta">Posso te mostrar a melhor estratégia de contemplação para o seu perfil.</p></div></div>
+</div>
+
+<!-- HISTÓRICO -->
+<div id="pHist" class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="bicon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></div>
+      <div><div class="bname">Histórico</div><div class="bver">por mês</div></div>
+    </div>
+    <div class="tr">
+      <div class="tgl">
+        <button class="tb" id="tDark3"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+        <button class="tb" id="tLight3"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg></button>
+      </div>
+      <button class="bbk" id="btnHistBack"><svg viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>voltar</button>
+    </div>
+  </div>
+  <div class="shead">
+    <div class="stag">registro</div>
+    <div class="sh1">Histórico <span class="hbadge" id="hCount">0</span></div>
+    <div class="ssub">Simulações organizadas por mês da data informada</div>
+  </div>
+  <div id="hList"></div>
+</div>
+
+</div>
+
+<!-- MODAL -->
+<div class="ov" id="ov">
+  <div class="modal">
+    <div class="mtit">identificação</div>
+    <div class="mh">Salvar Simulação</div>
+    <div class="ms">Preencha para organizar no histórico</div>
+    <div class="g2">
+      <div class="fg"><div class="fl">Administradora</div><input type="text" id="mAdm" class="fi" placeholder="ex: Porto Seguro"></div>
+      <div class="fg"><div class="fl">Tabela</div><input type="text" id="mTab" class="fi" placeholder="ex: TAB-2024-A"></div>
+    </div>
+    <div class="g1 fg"><div class="fl">Data da Simulação</div><input type="date" id="mDat" class="fi"></div>
+    <div class="mbtns">
+      <button class="mcanc" id="btnMCanc">Cancelar</button>
+      <button class="mconf" id="btnMConf">Salvar agora</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var tipoSel = 'imovel';
+var sim = null;
+var thm = 'dark';
+var MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+var KEY = 'csim_v3';
+
+function fmt(v){ return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v); }
+function fdate(s){ if(!s) return '—'; var p=s.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function tlbl(t){ return {imovel:'Imóvel',automovel:'Automóvel',servicos:'Serviços'}[t]||t; }
+function lsLoad(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
+function lsSave(a){ localStorage.setItem(KEY,JSON.stringify(a)); }
+
+function setTheme(t){
+  thm=t;
+  document.body.classList.toggle('light',t==='light');
+  ['tDark','tDark2','tDark3'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('on',t==='dark'); });
+  ['tLight','tLight2','tLight3'].forEach(function(id){ var el=document.getElementById(id); if(el) el.classList.toggle('on',t==='light'); });
+}
+
+function ir(id){
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='pHist') renderHist();
+}
+
+function calcular(){
+  var cb = parseFloat(document.getElementById('fCB').value)||0;
+  var np = parseInt(document.getElementById('fNP').value)||0;
+  var ta = parseFloat(document.getElementById('fTA').value)||0;
+  var fr = parseFloat(document.getElementById('fFR').value)||0;
+  var pr = parseFloat(document.getElementById('fPR').value)||0;
+  var pp = parseFloat(document.getElementById('fPP').value)||0;
+  var ve = parseFloat(document.getElementById('fVE').value)||0;
+  var le = parseFloat(document.getElementById('fLE').value)||0;
+  var lr = parseFloat(document.getElementById('fLR').value)||0;
+  if(!cb||!np){ alert('Preencha Crédito Bruto e Número de Parcelas.'); return; }
+  var cl = cb - le;
+  var vp = pr>0 ? pr : (cb*(1+(ta/100)+(fr/100)))/np;
+  var id = 'SIM-'+(Math.floor(Math.random()*900000)+100000);
+  sim = {id:id,tipo:tipoSel,adm:'',tab:'',dat:'',cb:cb,cl:cl,np:np,ta:ta,fr:fr,vp:vp,pp:pp,ve:ve,sd:cb-ve,le:le,lr:lr,savedAt:null};
+  mostrar(sim);
+  document.getElementById('rId').textContent = id;
+  var sb = document.getElementById('btnSave');
+  sb.textContent = 'Salvar Simulação';
+  sb.disabled = false;
+  sb.style.opacity='1';
+  ir('pRes');
+}
+
+function mostrar(d){
+  document.getElementById('rTipo').textContent = tlbl(d.tipo);
+  document.getElementById('rCB').textContent = fmt(d.cb);
+  document.getElementById('rCL').textContent = fmt(d.cl);
+  document.getElementById('rTA').textContent = d.ta.toFixed(1)+'%';
+  document.getElementById('rFR').textContent = d.fr.toFixed(1)+'%';
+  document.getElementById('rNP').textContent = d.np+'x';
+  var bpu=document.getElementById('bPU'), bpd=document.getElementById('bPD');
+  if(d.pp>0){
+    bpd.style.display='grid'; bpu.style.display='none';
+    document.getElementById('rPP').textContent=fmt(d.pp);
+    document.getElementById('rDP').textContent=fmt(d.vp);
+  } else {
+    bpd.style.display='none'; bpu.style.display='block';
+    document.getElementById('rVP').textContent=fmt(d.vp);
+  }
+  var tl=d.le>0||d.lr>0;
+  document.getElementById('rLances').style.display=tl?'block':'none';
+  var les=document.getElementById('lES'), lrs=document.getElementById('lRS');
+  if(d.le>0){ les.style.display='block'; document.getElementById('rLE').textContent=fmt(d.le); } else les.style.display='none';
+  if(d.lr>0){ lrs.style.display='block'; document.getElementById('rLR').textContent=fmt(d.lr); } else lrs.style.display='none';
+  var ent=document.getElementById('rEntrada');
+  if(d.ve>0){ ent.style.display='block'; document.getElementById('rVE').textContent=fmt(d.ve); document.getElementById('rSD').textContent=fmt(d.sd); }
+  else ent.style.display='none';
+}
+
+function abrirModal(){
+  if(!sim) return;
+  document.getElementById('mAdm').value=sim.adm||'';
+  document.getElementById('mTab').value=sim.tab||'';
+  document.getElementById('mDat').value=sim.dat||new Date().toISOString().split('T')[0];
+  document.getElementById('ov').classList.add('open');
+}
+function fecharModal(){ document.getElementById('ov').classList.remove('open'); }
+
+function confirmarSalvar(){
+  if(!sim) return;
+  sim.adm=document.getElementById('mAdm').value.trim();
+  sim.tab=document.getElementById('mTab').value.trim();
+  sim.dat=document.getElementById('mDat').value;
+  var arr=lsLoad();
+  if(!arr.find(function(s){ return s.id===sim.id; })){
+    sim.savedAt=new Date().toISOString();
+    arr.push(JSON.parse(JSON.stringify(sim)));
+    lsSave(arr);
+  }
+  fecharModal();
+  var sb=document.getElementById('btnSave');
+  sb.textContent='Salvo!';
+  sb.disabled=true;
+  sb.style.opacity='.5';
+}
+
+function deleteSim(id){
+  if(!confirm('Excluir esta simulação?')) return;
+  lsSave(lsLoad().filter(function(s){ return s.id!==id; }));
+  renderHist();
+}
+
+function renderHist(){
+  var sims=lsLoad();
+  document.getElementById('hCount').textContent=sims.length;
+  var list=document.getElementById('hList');
+  if(!sims.length){ list.innerHTML='<div class="hempty">Nenhuma simulação salva ainda.<br>Execute e clique em "Salvar Simulação" para registrar.</div>'; return; }
+  var groups={};
+  sims.forEach(function(s){
+    var ref=s.dat||s.savedAt;
+    var dt=new Date(ref.length===10?ref+'T12:00:00':ref);
+    var y=dt.getFullYear(), mo=dt.getMonth();
+    var k=y+'-'+(mo+1<10?'0':'')+(mo+1);
+    var lbl=MONTHS[mo]+' '+y;
+    if(!groups[k]) groups[k]={lbl:lbl,items:[]};
+    groups[k].items.push(s);
+  });
+  var keys=Object.keys(groups).sort(function(a,b){ return b.localeCompare(a); });
+  list.innerHTML=keys.map(function(k){
+    var g=groups[k];
+    var cards=g.items.sort(function(a,b){ return new Date(b.savedAt)-new Date(a.savedAt); }).map(function(s){
+      return '<div class="hcard">'
+        +'<div style="flex:1;min-width:0">'
+        +'<div class="hid">'+s.id+'</div>'
+        +'<div class="htipo">'+tlbl(s.tipo)+(s.adm?' · '+s.adm:'')+(s.tab?' / '+s.tab:'')+'</div>'
+        +'<div class="hmeta">'+(s.dat?'data: '+fdate(s.dat):'sem data')+' · '+s.np+'x</div>'
+        +'</div>'
+        +'<div class="hright"><div class="hval">'+fmt(s.cb)+'</div><div class="hparc">'+fmt(s.vp)+'/mês</div></div>'
+        +'<button class="hdel" onclick="deleteSim(\''+s.id+'\')" title="Excluir"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>'
+        +'</div>';
+    }).join('');
+    return '<div class="hmonth"><div class="mlbl">'+g.lbl+'<span class="hbadge">'+g.items.length+'</span></div>'+cards+'</div>';
+  }).join('');
+}
+
+function gerarPDF(){
+  var J = window.jspdf && window.jspdf.jsPDF;
+  if(!sim||!J){ alert('Erro ao gerar PDF.'); return; }
+  var d=sim;
+  var doc=new J({orientation:'portrait',unit:'mm',format:'a4'});
+  var W=210,M=18,CW=W-M*2;
+  var dk=[15,23,42],mu=[100,116,139],ac=[0,100,180],gr=[22,163,74],am=[180,83,9];
+  doc.setFillColor(15,23,42); doc.rect(0,0,W,28,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(255,255,255);
+  doc.text('CONSORCIO SIM',M,12);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(150,180,200);
+  doc.text('Simulacao de Consorcio',M,19);
+  doc.setTextColor(100,140,160); doc.text(d.id,W-M,12,{align:'right'}); doc.text('v3.2',W-M,19,{align:'right'});
+  var y=36;
+  doc.setFillColor(0,100,180); doc.roundedRect(M,y-5,32,7,2,2,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(255,255,255);
+  doc.text(tlbl(d.tipo).toUpperCase(),M+2,y-0.5);
+  if(d.adm||d.tab||d.dat){
+    y+=8; doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(100,116,139);
+    var pts=[];
+    if(d.adm) pts.push('Adm: '+d.adm);
+    if(d.tab) pts.push('Tab: '+d.tab);
+    if(d.dat) pts.push('Data: '+fdate(d.dat));
+    doc.text(pts.join('  |  '),M,y);
+  }
+  y+=10;
+  function secTitle(t,yy){
+    doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(100,116,139);
+    doc.text(t.toUpperCase(),M,yy);
+    doc.setDrawColor(200,210,220); doc.setLineWidth(0.2); doc.line(M+24,yy-1,W-M,yy-1);
+    return yy+6;
+  }
+  function box(lbl,val,x,yy,w,col){
+    doc.setFillColor(245,247,250); doc.roundedRect(x,yy,w,16,2,2,'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(100,116,139);
+    doc.text(lbl.toUpperCase(),x+4,yy+5.5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.setTextColor.apply(doc,col?[col[0],col[1],col[2]]:[15,23,42]);
+    doc.text(val,x+4,yy+13);
+  }
+  y=secTitle('Credito',y);
+  var hw=(CW-4)/2;
+  box('Credito Bruto',fmt(d.cb),M,y,hw); box('Credito Liquido',fmt(d.cl),M+hw+4,y,hw,gr);
+  y+=22;
+  y=secTitle('Condicoes',y);
+  var tw=(CW-8)/3;
+  box('Taxa Adm',d.ta.toFixed(1)+'%',M,y,tw,ac); box('Fundo Reserva',d.fr.toFixed(1)+'%',M+tw+4,y,tw,ac); box('Parcelas',d.np+'x',M+2*(tw+4),y,tw,ac);
+  y+=22;
+  if(d.pp>0){
+    var hw2=(CW-4)/2;
+    box('Primeira Parcela',fmt(d.pp),M,y,hw2,ac); box('Demais Parcelas',fmt(d.vp),M+hw2+4,y,hw2,dk);
+  } else {
+    doc.setFillColor(0,70,140); doc.roundedRect(M,y,CW,18,2,2,'F');
+    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(180,220,255);
+    doc.text('VALOR DAS PARCELAS',M+4,y+6);
+    doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor(255,255,255);
+    doc.text(fmt(d.vp),M+4,y+15);
+  }
+  y+=25;
+  if(d.le>0||d.lr>0){
+    y=secTitle('Lances',y);
+    if(d.le>0){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,116,139); doc.text('Lance Embutido',M,y+4); doc.setFont('helvetica','bold'); doc.setTextColor(0,100,180); doc.text(fmt(d.le),W-M,y+4,{align:'right'}); doc.setDrawColor(220,228,240); doc.setLineWidth(0.2); doc.line(M,y+8,W-M,y+8); y+=12; }
+    if(d.lr>0){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(100,116,139); doc.text('Recursos Proprios',M,y+4); doc.setFont('helvetica','bold'); doc.setTextColor(22,163,74); doc.text(fmt(d.lr),W-M,y+4,{align:'right'}); y+=12; }
+    y+=4;
+  }
+  if(d.ve>0){
+    y=secTitle('Entrada',y);
+    var hw3=(CW-4)/2;
+    box('Valor da Entrada',fmt(d.ve),M,y,hw3); box('Saldo Devedor',fmt(d.sd),M+hw3+4,y,hw3,am);
+    y+=24;
+  }
+  doc.setFillColor(255,248,230); doc.roundedRect(M,y,CW,14,2,2,'F');
+  doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(180,83,9);
+  doc.text('Valores estimados, sujeitos a aprovacao da administradora. Reajuste anual (INCC/IPCA).',M+4,y+5.5);
+  doc.text('Contemplacao nao garantida por prazo especifico. Simulacao sem compromisso.',M+4,y+10.5);
+  doc.setFillColor(245,247,250); doc.rect(0,285,W,12,'F');
+  doc.setFont('helvetica','normal'); doc.setFontSize(6.5); doc.setTextColor(100,116,139);
+  doc.text('Consorcio Sim',M,292);
+  doc.text('Gerado em '+new Date().toLocaleString('pt-BR'),W-M,292,{align:'right'});
+  doc.save(d.id+'_consorcio.pdf');
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded', function(){
+  // tipo buttons
+  document.querySelectorAll('.tbtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.tbtn').forEach(function(x){ x.classList.remove('on'); });
+      this.classList.add('on');
+      tipoSel = this.getAttribute('data-tipo');
+    });
+  });
+
+  // theme
+  document.getElementById('tDark').addEventListener('click', function(){ setTheme('dark'); });
+  document.getElementById('tDark2').addEventListener('click', function(){ setTheme('dark'); });
+  document.getElementById('tDark3').addEventListener('click', function(){ setTheme('dark'); });
+  document.getElementById('tLight').addEventListener('click', function(){ setTheme('light'); });
+  document.getElementById('tLight2').addEventListener('click', function(){ setTheme('light'); });
+  document.getElementById('tLight3').addEventListener('click', function(){ setTheme('light'); });
+
+  // nav
+  document.getElementById('btnHist').addEventListener('click', function(){ ir('pHist'); });
+  document.getElementById('btnBack').addEventListener('click', function(){ ir('pMain'); });
+  document.getElementById('btnHistBack').addEventListener('click', function(){ ir('pMain'); });
+
+  // run
+  document.getElementById('btnRun').addEventListener('click', function(){ calcular(); });
+
+  // save + pdf
+  document.getElementById('btnSave').addEventListener('click', function(){ abrirModal(); });
+  document.getElementById('btnPDF').addEventListener('click', function(){ gerarPDF(); });
+
+  // modal
+  document.getElementById('btnMCanc').addEventListener('click', function(){ fecharModal(); });
+  document.getElementById('btnMConf').addEventListener('click', function(){ confirmarSalvar(); });
+  document.getElementById('ov').addEventListener('click', function(e){ if(e.target===this) fecharModal(); });
+
+  // default date
+  document.getElementById('mDat').value = new Date().toISOString().split('T')[0];
+
+  setTheme('dark');
+});
+</script>
+</body>
+</html>
